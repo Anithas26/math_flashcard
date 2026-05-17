@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Math Formula Quiz 🧮</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0e17;
+    --surface: #1a1928;
+    --surface2: #232235;
+    --accent: #ff6b6b;
+    --accent2: #ffd93d;
+    --accent3: #6bcb77;
+    --accent4: #4d96ff;
+    --text: #fffffe;
+    --text-muted: #a7a9be;
+    --border: rgba(255,255,255,0.08);
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated starfield bg */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 50%, rgba(77,150,255,0.07) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 20%, rgba(255,107,107,0.07) 0%, transparent 50%),
+      radial-gradient(ellipse at 60% 80%, rgba(107,203,119,0.05) 0%, transparent 50%);
+    pointer-events: none; z-index: 0;
+  }
+
+  .app { position: relative; z-index: 1; max-width: 680px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+
+  /* Header */
+  .header { text-align: center; margin-bottom: 2rem; }
+  .header h1 { font-size: 2rem; font-weight: 900; letter-spacing: -0.5px; margin-bottom: 4px; }
+  .header h1 span { color: var(--accent2); }
+  .header p { color: var(--text-muted); font-size: 0.95rem; }
+
+  /* Mode toggle */
+  .mode-toggle { display: flex; background: var(--surface); border-radius: 999px; padding: 4px; gap: 4px; margin-bottom: 1.5rem; border: 1px solid var(--border); }
+  .mode-btn { flex: 1; padding: 8px 12px; border-radius: 999px; border: none; background: transparent; color: var(--text-muted); font-family: 'Nunito', sans-serif; font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: all 0.2s; text-align: center; }
+  .mode-btn.active { background: var(--accent4); color: #fff; }
+  .mode-btn:hover:not(.active) { color: var(--text); }
+
+  /* Topic pills */
+  .topic-wrap { margin-bottom: 1.5rem; }
+  .topic-label { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px; }
+  .topic-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill { padding: 5px 14px; border-radius: 999px; border: 1.5px solid var(--border); background: transparent; color: var(--text-muted); font-family: 'Nunito', sans-serif; font-size: 0.8rem; font-weight: 700; cursor: pointer; transition: all 0.15s; }
+  .pill.on { border-color: transparent; color: #0f0e17; font-weight: 800; }
+  .pill[data-t="Addition"].on { background: #ffd93d; }
+  .pill[data-t="Multiplication"].on { background: #ff6b6b; }
+  .pill[data-t="Negation"].on { background: #c77dff; }
+  .pill[data-t="Subtraction"].on { background: #4d96ff; }
+  .pill[data-t="Reciprocals"].on { background: #6bcb77; }
+  .pill[data-t="Division"].on { background: #ff9f43; }
+  .pill[data-t="All"].on { background: var(--text); }
+  .pill:hover:not(.on) { border-color: rgba(255,255,255,0.25); color: var(--text); }
+
+  /* Stats row */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 1.5rem; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 8px; text-align: center; }
+  .stat .n { font-size: 1.6rem; font-weight: 900; line-height: 1; }
+  .stat .l { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-top: 3px; }
+  .stat.s-total .n { color: var(--accent4); }
+  .stat.s-correct .n { color: var(--accent3); }
+  .stat.s-wrong .n { color: var(--accent); }
+
+  /* Progress */
+  .prog-row { display: flex; align-items: center; gap: 10px; margin-bottom: 1.25rem; }
+  .prog-track { flex: 1; height: 6px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+  .prog-bar { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent4), var(--accent3)); transition: width 0.4s cubic-bezier(.4,0,.2,1); }
+  .prog-txt { font-size: 0.8rem; font-weight: 700; color: var(--text-muted); white-space: nowrap; font-family: 'Space Mono', monospace; }
+
+  /* Card */
+  .card-wrap { margin-bottom: 1rem; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 2rem 1.75rem;
+    min-height: 180px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s;
+  }
+  .card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--accent4), var(--accent3));
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+  .card.correct-glow { border-color: var(--accent3); box-shadow: 0 0 0 2px rgba(107,203,119,0.25); }
+  .card.wrong-glow { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(255,107,107,0.2); }
+
+  .card-badge {
+    position: absolute; top: 14px; right: 14px;
+    font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em;
+    padding: 3px 10px; border-radius: 999px;
+  }
+  .badge-name { background: rgba(77,150,255,0.15); color: var(--accent4); }
+  .badge-formula { background: rgba(255,217,61,0.15); color: var(--accent2); }
+
+  .card-topic { font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); margin-bottom: 10px; }
+  .card-question { font-size: 1.35rem; font-weight: 800; line-height: 1.3; color: var(--text); }
+  .card-question.formula { font-family: 'Space Mono', monospace; font-size: 1.2rem; color: var(--accent2); }
+
+  /* Input area */
+  .input-area { margin-bottom: 1rem; }
+  .answer-input {
+    width: 100%; padding: 14px 18px;
+    background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--text);
+    font-family: 'Space Mono', monospace; font-size: 1rem;
+    outline: none; transition: border-color 0.2s;
+  }
+  .answer-input:focus { border-color: var(--accent4); }
+  .answer-input.correct { border-color: var(--accent3); background: rgba(107,203,119,0.07); }
+  .answer-input.wrong { border-color: var(--accent); background: rgba(255,107,107,0.07); }
+  .answer-input::placeholder { color: var(--text-muted); font-family: 'Nunito', sans-serif; font-style: italic; }
+
+  .submit-btn {
+    width: 100%; padding: 14px;
+    background: var(--accent4); border: none; border-radius: var(--radius-sm);
+    color: #fff; font-family: 'Nunito', sans-serif; font-size: 1rem; font-weight: 800;
+    cursor: pointer; transition: all 0.15s; letter-spacing: 0.02em;
+    margin-top: 8px;
+  }
+  .submit-btn:hover { background: #3a87ff; transform: translateY(-1px); }
+  .submit-btn:active { transform: scale(0.98); }
+  .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* Feedback panel */
+  .feedback {
+    border-radius: var(--radius-sm); padding: 14px 16px;
+    margin-bottom: 1rem; display: none; animation: fadeIn 0.2s ease;
+  }
+  .feedback.show { display: block; }
+  .feedback.correct-fb { background: rgba(107,203,119,0.1); border: 1px solid rgba(107,203,119,0.3); }
+  .feedback.wrong-fb { background: rgba(255,107,107,0.1); border: 1px solid rgba(255,107,107,0.3); }
+  .feedback .fb-title { font-size: 0.95rem; font-weight: 800; margin-bottom: 4px; }
+  .correct-fb .fb-title { color: var(--accent3); }
+  .wrong-fb .fb-title { color: var(--accent); }
+  .feedback .fb-answer { font-family: 'Space Mono', monospace; font-size: 0.9rem; color: var(--text); margin-top: 4px; }
+  .feedback .fb-note { font-size: 0.82rem; color: var(--text-muted); margin-top: 3px; }
+
+  /* Nav buttons */
+  .nav-row { display: flex; gap: 8px; }
+  .nav-btn {
+    flex: 1; padding: 12px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--text);
+    font-family: 'Nunito', sans-serif; font-size: 0.9rem; font-weight: 700;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .nav-btn:hover { background: var(--surface2); border-color: rgba(255,255,255,0.15); }
+  .nav-btn.next-btn { background: var(--surface2); flex: 2; }
+  .nav-btn.shuffle-btn { color: var(--accent2); border-color: rgba(255,217,61,0.2); }
+
+  /* Done screen */
+  .done-screen { display: none; text-align: center; padding: 3rem 1rem; }
+  .done-screen.show { display: block; animation: fadeIn 0.4s ease; }
+  .done-emoji { font-size: 4rem; margin-bottom: 1rem; }
+  .done-screen h2 { font-size: 1.8rem; font-weight: 900; margin-bottom: 8px; }
+  .done-score { font-size: 3rem; font-weight: 900; color: var(--accent2); margin: 1rem 0; font-family: 'Space Mono', monospace; }
+  .done-screen p { color: var(--text-muted); margin-bottom: 1.5rem; font-size: 0.95rem; }
+  .restart-btn {
+    padding: 14px 32px;
+    background: var(--accent4); border: none; border-radius: var(--radius-sm);
+    color: #fff; font-family: 'Nunito', sans-serif; font-size: 1rem; font-weight: 800;
+    cursor: pointer; transition: all 0.15s; margin: 0 auto; display: inline-block;
+  }
+  .restart-btn:hover { background: #3a87ff; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-6px)} 40%{transform:translateX(6px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
+  .shake { animation: shake 0.35s ease; }
+  @keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.03)} 100%{transform:scale(1)} }
+  .pop { animation: pop 0.3s ease; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <h1>Math Formula <span>Quiz</span> 🧮</h1>
+    <p>Properties of Arithmetic — type your answer to check!</p>
+  </div>
+
+  <!-- Mode -->
+  <div class="mode-toggle">
+    <button class="mode-btn active" id="modeA" onclick="setMode('name2formula')">Name → Formula</button>
+    <button class="mode-btn" id="modeB" onclick="setMode('formula2name')">Formula → Name</button>
+    <button class="mode-btn" id="modeC" onclick="setMode('mixed')">🎲 Mixed</button>
+  </div>
+
+  <!-- Topics -->
+  <div class="topic-wrap">
+    <div class="topic-label">Topics</div>
+    <div class="topic-pills" id="topicPills"></div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat s-total"><div class="n" id="sTotal">0</div><div class="l">Total</div></div>
+    <div class="stat s-correct"><div class="n" id="sCorrect">0</div><div class="l">Correct ✓</div></div>
+    <div class="stat s-wrong"><div class="n" id="sWrong">0</div><div class="l">Try again</div></div>
+  </div>
+
+  <!-- Progress -->
+  <div class="prog-row">
+    <div class="prog-track"><div class="prog-bar" id="progBar" style="width:0%"></div></div>
+    <span class="prog-txt" id="progTxt">0/0</span>
+  </div>
+
+  <!-- Main quiz -->
+  <div id="quizArea">
+    <div class="card-wrap">
+      <div class="card" id="card">
+        <span class="card-badge" id="cardBadge"></span>
+        <div class="card-topic" id="cardTopic"></div>
+        <div class="card-question" id="cardQuestion"></div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <input type="text" class="answer-input" id="answerInput"
+        placeholder="Type your answer here..." autocomplete="off" autocorrect="off" spellcheck="false"
+        onkeydown="handleKey(event)" />
+      <button class="submit-btn" id="submitBtn" onclick="checkAnswer()">Check Answer ✓</button>
+    </div>
+
+    <div class="feedback" id="feedback">
+      <div class="fb-title" id="fbTitle"></div>
+      <div class="fb-answer" id="fbAnswer"></div>
+      <div class="fb-note" id="fbNote"></div>
+    </div>
+
+    <div class="nav-row">
+      <button class="nav-btn" onclick="prevCard()">← Back</button>
+      <button class="nav-btn next-btn" id="nextBtn" onclick="nextCard()">Next Card →</button>
+      <button class="nav-btn shuffle-btn" onclick="shuffleDeck()">⇄ Shuffle</button>
+    </div>
+  </div>
+
+  <!-- Done -->
+  <div class="done-screen" id="doneScreen">
+    <div class="done-emoji" id="doneEmoji">🎉</div>
+    <h2 id="doneTitle">Round Complete!</h2>
+    <div class="done-score" id="doneScore"></div>
+    <p id="doneMsg"></p>
+    <button class="restart-btn" onclick="restart()">Try Again!</button>
+  </div>
+
+</div>
+
+<script>
+const CARDS = [
+  {topic:"Addition", name:"Commutative property", formula:"a + b = b + a", note:"Order doesn't matter in addition"},
+  {topic:"Addition", name:"Associative property", formula:"(a+b)+c = a+(b+c)", note:"Grouping doesn't matter"},
+  {topic:"Multiplication", name:"Commutative property", formula:"ab = ba", note:"Order doesn't matter in multiplication"},
+  {topic:"Multiplication", name:"Associative property", formula:"(ab)c = a(bc)", note:"Grouping doesn't matter"},
+  {topic:"Multiplication", name:"Multiplying by 1", formula:"1a = a", note:"Multiplicative identity"},
+  {topic:"Multiplication", name:"Distributive (expand)", formula:"a(b+c) = ab + ac", note:"Also: (b+c)a = ba + ca"},
+  {topic:"Multiplication", name:"Expanding", formula:"a(b+c) => ab + ac", note:"Distribute the factor across the bracket"},
+  {topic:"Multiplication", name:"Factoring", formula:"ab + ac => a(b+c)", note:"Reverse of expanding"},
+  {topic:"Multiplication", name:"Multiplying by zero", formula:"0a = 0", note:"Zero property of multiplication"},
+  {topic:"Negation", name:"Double negation", formula:"-(-x) = x", note:"Two negatives cancel out"},
+  {topic:"Negation", name:"Multiply by negative one", formula:"(-1)x = -x", note:""},
+  {topic:"Negation", name:"Negation times positive", formula:"(-x)y = -(xy)", note:"Also: x(-y) = -(xy)"},
+  {topic:"Negation", name:"Negation times negation", formula:"(-x)(-y) = xy", note:"Two negatives make a positive"},
+  {topic:"Negation", name:"Negation of a sum", formula:"-(x+y) = (-x)+(-y)", note:"Also works for 3+ terms"},
+  {topic:"Subtraction", name:"Definition of subtraction", formula:"a-b = a+(-b)", note:""},
+  {topic:"Subtraction", name:"Reverse of addition", formula:"a+b=c => a=c-b", note:"Also: b=c-a"},
+  {topic:"Subtraction", name:"Subtracting from zero", formula:"0-x = -x", note:""},
+  {topic:"Subtraction", name:"Self subtraction", formula:"x-x = 0", note:""},
+  {topic:"Subtraction", name:"Subtracting zero", formula:"x-0 = x", note:""},
+  {topic:"Subtraction", name:"Subtract a negative", formula:"x-(-y) = x+y", note:"Subtracting negative = adding"},
+  {topic:"Subtraction", name:"Sum of negatives", formula:"-x-y = -(x+y)", note:""},
+  {topic:"Subtraction", name:"Negate a difference", formula:"-(x-y) = -x+y", note:"Also equals y-x"},
+  {topic:"Subtraction", name:"Distribute over subtraction", formula:"a(b-c) = ab-ac", note:"Also: (b-c)a = ba-ca"},
+  {topic:"Reciprocals", name:"Definition of reciprocal", formula:"(1/x)*x = 1", note:"Multiply by its reciprocal to get 1"},
+  {topic:"Reciprocals", name:"Reciprocal of reciprocal", formula:"1/(1/x) = x", note:"Two flips = back to original"},
+  {topic:"Reciprocals", name:"Reciprocal of a product", formula:"1/x * 1/y = 1/(xy)", note:""},
+  {topic:"Reciprocals", name:"Reciprocal of negation", formula:"1/(-x) = -1/x", note:""},
+  {topic:"Division", name:"Definition of division", formula:"ab=c => a=c/b", note:"Also: b=c/a"},
+  {topic:"Division", name:"Zero divided by x", formula:"0/x = 0", note:""},
+  {topic:"Division", name:"Self division", formula:"x/x = 1", note:"Anything divided by itself = 1"},
+  {topic:"Division", name:"Dividing by 1", formula:"x/1 = x", note:""},
+  {topic:"Division", name:"Dividing into 1", formula:"1/x = 1/x", note:""},
+  {topic:"Division", name:"Dividing by reciprocal", formula:"x/(1/y) = xy", note:"Flip and multiply"},
+  {topic:"Division", name:"Negative numerator", formula:"(-x)/y = -(x/y)", note:""},
+  {topic:"Division", name:"Negative denominator", formula:"x/(-y) = -(x/y)", note:""},
+  {topic:"Division", name:"Both negative", formula:"(-x)/(-y) = x/y", note:"Negatives cancel"},
+  {topic:"Division", name:"Cancel common factor", formula:"(xy)/(xz) = y/z", note:"Cross out the common x"},
+  {topic:"Division", name:"Distribute over addition", formula:"(x+y)/z = x/z + y/z", note:"Numerator distributes"},
+];
+
+const TOPICS = ["All", ...new Set(CARDS.map(c => c.topic))];
+const TOPIC_COLORS = {
+  Addition: "#ffd93d", Multiplication: "#ff6b6b",
+  Negation: "#c77dff", Subtraction: "#4d96ff",
+  Reciprocals: "#6bcb77", Division: "#ff9f43"
+};
+
+let activeTopics = new Set(TOPICS.slice(1));
+let mode = 'name2formula';
+let deck = [];
+let idx = 0;
+let correct = 0;
+let wrong = 0;
+let answered = false;
+
+// Build topic pills
+function renderPills() {
+  const wrap = document.getElementById("topicPills");
+  wrap.innerHTML = "";
+  TOPICS.forEach(t => {
+    const b = document.createElement("button");
+    b.className = "pill" + (t === "All" ? " on" : (activeTopics.has(t) ? " on" : ""));
+    b.dataset.t = t;
+    b.textContent = t;
+    const allOn = activeTopics.size === TOPICS.length - 1;
+    if (t === "All" && allOn) b.classList.add("on"); else if (t === "All") b.classList.remove("on");
+    b.onclick = () => togglePill(t);
+    wrap.appendChild(b);
+  });
+}
+
+function togglePill(t) {
+  if (t === "All") {
+    if (activeTopics.size === TOPICS.length - 1) activeTopics.clear();
+    else TOPICS.slice(1).forEach(x => activeTopics.add(x));
+  } else {
+    activeTopics.has(t) ? activeTopics.delete(t) : activeTopics.add(t);
+  }
+  renderPills();
+  buildDeck();
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById("modeA").classList.toggle("active", m === 'name2formula');
+  document.getElementById("modeB").classList.toggle("active", m === 'formula2name');
+  document.getElementById("modeC").classList.toggle("active", m === 'mixed');
+  buildDeck();
+}
+
+function buildDeck() {
+  deck = CARDS.filter(c => activeTopics.has(c.topic)).map(c => {
+    let dir = mode === 'mixed' ? (Math.random() > 0.5 ? 'name2formula' : 'formula2name') : mode;
+    return { ...c, dir };
+  });
+  idx = 0; correct = 0; wrong = 0; answered = false;
+  updateStats(); showCard();
+}
+
+function shuffleDeck() {
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  if (mode === 'mixed') deck = deck.map(c => ({ ...c, dir: Math.random() > 0.5 ? 'name2formula' : 'formula2name' }));
+  idx = 0; correct = 0; wrong = 0; answered = false;
+  updateStats(); showCard();
+}
+
+function showCard() {
+  const doneScreen = document.getElementById("doneScreen");
+  const quizArea = document.getElementById("quizArea");
+
+  if (deck.length === 0) { quizArea.style.display = "none"; return; }
+  if (idx >= deck.length) { showDone(); return; }
+
+  doneScreen.classList.remove("show");
+  quizArea.style.display = "";
+
+  const c = deck[idx];
+  const isN2F = c.dir === 'name2formula';
+
+  document.getElementById("cardBadge").textContent = isN2F ? "Name → Formula" : "Formula → Name";
+  document.getElementById("cardBadge").className = "card-badge " + (isN2F ? "badge-name" : "badge-formula");
+  document.getElementById("cardTopic").textContent = c.topic;
+
+  const qEl = document.getElementById("cardQuestion");
+  if (isN2F) {
+    qEl.textContent = c.name;
+    qEl.className = "card-question";
+  } else {
+    qEl.textContent = c.formula;
+    qEl.className = "card-question formula";
+  }
+
+  const card = document.getElementById("card");
+  card.className = "card";
+  card.style.borderTopColor = "";
+  card.style.setProperty("--top-color", TOPIC_COLORS[c.topic] || "#4d96ff");
+
+  const input = document.getElementById("answerInput");
+  input.value = "";
+  input.className = "answer-input";
+  input.disabled = false;
+  input.placeholder = isN2F ? "Type the formula, e.g. a+b = b+a" : "Type the property name, e.g. Commutative property";
+  input.focus();
+
+  document.getElementById("submitBtn").disabled = false;
+  document.getElementById("submitBtn").textContent = "Check Answer ✓";
+
+  const fb = document.getElementById("feedback");
+  fb.className = "feedback";
+
+  answered = false;
+  updateProgress();
+}
+
+function normalize(s) {
+  return s.toLowerCase()
+    .replace(/\s+/g, '')
+    .replace(/×/g, '*').replace(/÷/g, '/')
+    .replace(/['']/g, "'")
+    .replace(/[–—]/g, '-')
+    .replace(/=>/g, '=>').replace(/⟹/g, '=>')
+    .replace(/·/g, '*');
+}
+
+function checkAnswer() {
+  if (answered) { nextCard(); return; }
+  const c = deck[idx];
+  const input = document.getElementById("answerInput");
+  const val = input.value.trim();
+  if (!val) { input.classList.add("shake"); setTimeout(() => input.classList.remove("shake"), 400); return; }
+
+  answered = true;
+  const isN2F = c.dir === 'name2formula';
+  const expected = isN2F ? c.formula : c.name;
+  const altExpected = isN2F ? [] : [c.name.toLowerCase()];
+
+  // Check correctness — flexible matching
+  const normVal = normalize(val);
+  const normExpected = normalize(expected);
+  let isCorrect = normVal === normExpected;
+
+  // Partial match for name (if formula→name): accept if all key words present
+  if (!isCorrect && !isN2F) {
+    const vWords = val.toLowerCase().split(/\s+/).filter(w => w.length > 2);
+    const eWords = expected.toLowerCase().split(/\s+/).filter(w => w.length > 2);
+    isCorrect = eWords.length > 0 && eWords.every(w => vWords.some(v => v.includes(w) || w.includes(v)));
+  }
+
+  // For formula: allow minor spacing differences
+  if (!isCorrect && isN2F) {
+    isCorrect = normVal.includes(normExpected) || normExpected.includes(normVal);
+  }
+
+  const card = document.getElementById("card");
+  const fb = document.getElementById("feedback");
+  const fbTitle = document.getElementById("fbTitle");
+  const fbAnswer = document.getElementById("fbAnswer");
+  const fbNote = document.getElementById("fbNote");
+
+  if (isCorrect) {
+    correct++;
+    input.className = "answer-input correct";
+    card.className = "card correct-glow pop";
+    fb.className = "feedback correct-fb show";
+    fbTitle.textContent = "✓ Correct! Great job! 🌟";
+    fbAnswer.textContent = expected;
+    fbNote.textContent = c.note || "";
+  } else {
+    wrong++;
+    input.className = "answer-input wrong";
+    card.className = "card wrong-glow shake";
+    fb.className = "feedback wrong-fb show";
+    fbTitle.textContent = "✗ Not quite — the correct answer is:";
+    fbAnswer.textContent = expected;
+    fbNote.textContent = c.note || "";
+  }
+
+  input.disabled = true;
+  document.getElementById("submitBtn").textContent = "Next Card →";
+  updateStats();
+}
+
+function handleKey(e) {
+  if (e.key === "Enter") {
+    if (answered) nextCard();
+    else checkAnswer();
+  }
+}
+
+function nextCard() { idx = Math.min(idx + 1, deck.length); showCard(); }
+function prevCard() { if (idx > 0) { idx--; answered = false; showCard(); } }
+
+function showDone() {
+  document.getElementById("quizArea").style.display = "none";
+  const done = document.getElementById("doneScreen");
+  done.classList.add("show");
+  const pct = deck.length ? Math.round((correct / deck.length) * 100) : 0;
+  document.getElementById("doneScore").textContent = pct + "%";
+  const emojis = pct === 100 ? "🏆" : pct >= 80 ? "🎉" : pct >= 60 ? "💪" : "📚";
+  document.getElementById("doneEmoji").textContent = emojis;
+  document.getElementById("doneTitle").textContent = pct === 100 ? "Perfect Score!" : pct >= 80 ? "Awesome Work!" : pct >= 60 ? "Good Effort!" : "Keep Practicing!";
+  document.getElementById("doneMsg").textContent = `You got ${correct} out of ${deck.length} right. ${pct < 100 ? "Try again to improve your score!" : "You know all the formulas!"}`;
+}
+
+function restart() { buildDeck(); }
+
+function updateProgress() {
+  const pct = deck.length ? Math.round((idx / deck.length) * 100) : 0;
+  document.getElementById("progBar").style.width = pct + "%";
+  document.getElementById("progTxt").textContent = idx + "/" + deck.length;
+}
+
+function updateStats() {
+  document.getElementById("sTotal").textContent = deck.length;
+  document.getElementById("sCorrect").textContent = correct;
+  document.getElementById("sWrong").textContent = wrong;
+}
+
+// Init
+renderPills();
+buildDeck();
+</script>
+</body>
+</html>
